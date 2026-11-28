@@ -18,4 +18,4 @@ Use the .NET 10 SDK and read access to the SkyCD GitHub Packages NuGet source.
 
 ## License
 
-[MIT](LICENSE). The [original SkyCD notice](NOTICE-SkyCD-BSD-2-Clause.txt) accompanies the extracted code.
+[MIT](LICENSE).
