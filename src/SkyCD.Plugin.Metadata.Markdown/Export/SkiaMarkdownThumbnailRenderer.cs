@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
 using SkyCD.Plugin.Metadata.Markdown.Models;
-using SkyCD.Plugin.Preview.Export;
+using SkyCD.Plugin.Imaging;
 
 namespace SkyCD.Plugin.Metadata.Markdown.Export;
 
@@ -51,15 +50,13 @@ public sealed class SkiaMarkdownThumbnailRenderer : IMarkdownThumbnailRenderer
         int maxDimension,
         CancellationToken cancellationToken)
     {
-        using var page = SkiaPageRenderer.TryCreate(maxDimension, beginAtMargin: true);
+        using var page = DocumentThumbnailRenderer.TryCreate(maxDimension, beginAtMargin: true);
         if (page is null)
         {
             return null;
         }
 
-        var bodyFont = page.GetFont(SKFontStyle.Normal);
         var headingSize = page.FontSize * HeadingScale;
-        var headingFont = page.GetFont(SKFontStyle.Bold, headingSize);
         var bodyLineHeight = page.FontSize * LineHeightScale;
         var headingLineHeight = headingSize * LineHeightScale;
 
@@ -67,7 +64,8 @@ public sealed class SkiaMarkdownThumbnailRenderer : IMarkdownThumbnailRenderer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var font = line.IsHeading ? headingFont : bodyFont;
+            var style = line.IsHeading ? DocumentTextStyle.Bold : DocumentTextStyle.Regular;
+            var fontSize = line.IsHeading ? headingSize : page.FontSize;
             var lineHeight = line.IsHeading ? headingLineHeight : bodyLineHeight;
             page.AdvanceLine(lineHeight);
             if (page.IsFinished)
@@ -88,7 +86,7 @@ public sealed class SkiaMarkdownThumbnailRenderer : IMarkdownThumbnailRenderer
                     continue;
                 }
 
-                if (!page.TryDrawToken(font, token, wrapLineHeight: lineHeight))
+                if (!page.TryDrawToken(token, style, fontSize, wrapLineHeight: lineHeight))
                 {
                     return page.EncodePng();
                 }
