@@ -24,7 +24,7 @@ public sealed class MarkdownPreviewPluginTests
         Assert.Equal(MarkdownSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.markdown.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
         Assert.True(descriptor.Priority > 0);
@@ -36,13 +36,9 @@ public sealed class MarkdownPreviewPluginTests
         var source = MarkdownFixtures.Text(Document);
         var plugin = new MarkdownPreviewPlugin(new MarkdownPluginOptions(maxThumbnailDimension: 320));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
 
         var bytes = artifact.Data.ToArray();
@@ -57,13 +53,12 @@ public sealed class MarkdownPreviewPluginTests
     [Fact]
     public async Task ZeroLengthSource_ProducesNoArtifact()
     {
-        var source = new ByteArrayMediaSource([]);
+        var source = new ByteArrayMetadataStream([]);
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", 0), source, null, CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), source, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, renderer.CallCount);
     }
@@ -74,13 +69,9 @@ public sealed class MarkdownPreviewPluginTests
         var source = MarkdownFixtures.Text("<div>markup only</div>\n\n---\n");
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, renderer.CallCount);
     }
 
@@ -90,13 +81,9 @@ public sealed class MarkdownPreviewPluginTests
         var source = MarkdownFixtures.Text("   \n\n\t\n");
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, renderer.CallCount);
     }
 
@@ -106,13 +93,9 @@ public sealed class MarkdownPreviewPluginTests
         var source = MarkdownFixtures.WithFrontMatter("title: Only metadata", string.Empty);
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, renderer.CallCount);
     }
 
@@ -123,13 +106,9 @@ public sealed class MarkdownPreviewPluginTests
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
         var options = new MarkdownPluginOptions(maxThumbnailDimension: 256);
 
-        var result = await new MarkdownPreviewPlugin(options, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(options, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal(1, renderer.CallCount);
         Assert.Equal(256, renderer.MaxDimension);
 
@@ -162,16 +141,12 @@ public sealed class MarkdownPreviewPluginTests
     public async Task UnavailableRenderer_ProducesNoArtifact()
     {
         var source = MarkdownFixtures.Text(Document);
-        var mediaSource = new ByteArrayMediaSource(source);
+        var mediaSource = new ByteArrayMetadataStream(source);
         var renderer = new StubRenderer(available: false, image: [0x89, 0x50, 0x4E, 0x47]);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            mediaSource,
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), mediaSource, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, renderer.CallCount);
         Assert.True(mediaSource.ChargedBytes > 0);
     }
@@ -182,30 +157,22 @@ public sealed class MarkdownPreviewPluginTests
         var source = MarkdownFixtures.Text(Document);
         var renderer = new StubRenderer(available: true, image: null);
 
-        var result = await new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(1, renderer.CallCount);
     }
 
     [Fact]
     public async Task OversizedSource_ProducesNoPreviewAndChargesNothing()
     {
-        var source = new ByteArrayMediaSource(MarkdownFixtures.Text(Document));
+        var source = new ByteArrayMetadataStream(MarkdownFixtures.Text(Document));
         var renderer = new StubRenderer(available: true, image: [0x89, 0x50, 0x4E, 0x47]);
         var options = new MarkdownPluginOptions(maxSourceBytes: 16);
 
-        var result = await new MarkdownPreviewPlugin(options, renderer).GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", 1024),
-            source,
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(options, renderer), source, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, renderer.CallCount);
     }
@@ -213,12 +180,11 @@ public sealed class MarkdownPreviewPluginTests
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
-        var source = new ByteArrayMediaSource(MarkdownFixtures.Text(Document));
+        var source = new ByteArrayMetadataStream(MarkdownFixtures.Text(Document));
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MarkdownPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".md", "text/markdown", source.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherPreviewAsync(new MarkdownPreviewPlugin(), source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -228,6 +194,13 @@ public sealed class MarkdownPreviewPluginTests
     {
         Assert.Throws<ArgumentNullException>(() =>
             new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, null!));
+    }
+
+    private static async Task<MediaPreviewArtifact?> GatherPreviewAsync(MarkdownPreviewPlugin plugin,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        var properties = await MarkdownMetadataPluginTests.GatherAsync(plugin, source, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
     }
 
     private sealed class StubRenderer(bool available, byte[]? image) : IMarkdownThumbnailRenderer

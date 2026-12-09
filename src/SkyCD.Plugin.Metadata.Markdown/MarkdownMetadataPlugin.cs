@@ -32,21 +32,12 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private static readonly MarkdownPipeline Pipeline =
         new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
@@ -66,17 +57,17 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(MarkdownSchema.Extensions, MarkdownSchema.ContentTypes, MarkdownSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var text = await MarkdownSourceReader
-            .ReadTextAsync(item, source, options.MaxSourceBytes, cancellationToken)
+            .ReadTextAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
 
         var frontMatter = MarkdownFrontMatterReader.Read(
             text, options.MaxFrontMatterCharacters, options.MaxMetadataValueCharacters);
@@ -84,50 +75,43 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
         var plainText = CondensePlainText(MarkdigMarkdown.ToPlainText(frontMatter.Body, Pipeline));
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
 
         var headings = document.Descendants<HeadingBlock>().ToList();
         var links = document.Descendants<LinkInline>().ToList();
 
-        var values = new List<MediaMetadataValue>
-        {
-            new(MarkdownSchema.Container, MediaMetadataType.Text, Text: "markdown"),
-            new(MarkdownSchema.HasFrontMatter, MediaMetadataType.Boolean, Boolean: frontMatter.Present),
-            new(MarkdownSchema.HeadingCount, MediaMetadataType.Integer, Integer: headings.Count),
-            new(MarkdownSchema.WordCount, MediaMetadataType.Integer, Integer: CountWords(plainText)),
-            new(MarkdownSchema.CharacterCount, MediaMetadataType.Integer, Integer: plainText.Length),
-            new(MarkdownSchema.LinkCount, MediaMetadataType.Integer,
-                Integer: links.Count(link => !link.IsImage)),
-            new(MarkdownSchema.ImageCount, MediaMetadataType.Integer,
-                Integer: links.Count(link => link.IsImage)),
-            new(MarkdownSchema.CodeBlockCount, MediaMetadataType.Integer,
-                Integer: document.Descendants<CodeBlock>().Count())
-        };
+        properties[MarkdownSchema.Container] = "markdown";
+        properties[MarkdownSchema.HasFrontMatter] = frontMatter.Present;
+        properties[MarkdownSchema.HeadingCount] = headings.Count;
+        properties[MarkdownSchema.WordCount] = CountWords(plainText);
+        properties[MarkdownSchema.CharacterCount] = plainText.Length;
+        properties[MarkdownSchema.LinkCount] = links.Count(link => !link.IsImage);
+        properties[MarkdownSchema.ImageCount] = links.Count(link => link.IsImage);
+        properties[MarkdownSchema.CodeBlockCount] = document.Descendants<CodeBlock>().Count();
 
         if (frontMatter.Present)
         {
-            values.Add(new MediaMetadataValue(MarkdownSchema.FrontMatterValid, MediaMetadataType.Boolean,
-                Boolean: frontMatter.Valid));
+            properties[MarkdownSchema.FrontMatterValid] = frontMatter.Valid;
 
-            AddText(values, MarkdownSchema.Title, frontMatter.First("title"));
-            AddText(values, MarkdownSchema.Subject, frontMatter.First("subject", "description", "summary"));
-            AddText(values, MarkdownSchema.Author, frontMatter.First("author", "authors", "creator"));
-            AddText(values, MarkdownSchema.Keywords, frontMatter.First("keywords", "tags"));
-            AddText(values, MarkdownSchema.Category, frontMatter.First("category", "categories"));
-            AddText(values, MarkdownSchema.Language, frontMatter.First("language", "lang"));
-            AddTimestamp(values, MarkdownSchema.PublishedAt,
+            AddText(properties, MarkdownSchema.Title, frontMatter.First("title"));
+            AddText(properties, MarkdownSchema.Subject, frontMatter.First("subject", "description", "summary"));
+            AddText(properties, MarkdownSchema.Author, frontMatter.First("author", "authors", "creator"));
+            AddText(properties, MarkdownSchema.Keywords, frontMatter.First("keywords", "tags"));
+            AddText(properties, MarkdownSchema.Category, frontMatter.First("category", "categories"));
+            AddText(properties, MarkdownSchema.Language, frontMatter.First("language", "lang"));
+            AddTimestamp(properties, MarkdownSchema.PublishedAt,
                 ParseTimestamp(frontMatter.First("date", "published", "created")));
         }
 
         if (headings.Count > 0)
         {
-            AddText(values, MarkdownSchema.FirstHeading, InlineText.Extract(headings[0].Inline));
+            AddText(properties, MarkdownSchema.FirstHeading, InlineText.Extract(headings[0].Inline));
         }
 
-        AddTextExcerpt(values, plainText, cancellationToken);
+        AddTextExcerpt(properties, plainText, cancellationToken);
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        input.Progress?.Report(new MediaProgress(1));
+        return MetadataGatheringResult.Success(SourceId);
     }
 
     private static int CountWords(string text)
@@ -178,7 +162,7 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
         return builder.ToString();
     }
 
-    private void AddTextExcerpt(List<MediaMetadataValue> values, string text, CancellationToken cancellationToken)
+    private void AddTextExcerpt(IDictionary<string, object> properties, string text, CancellationToken cancellationToken)
     {
         if (text.Length == 0)
         {
@@ -201,12 +185,11 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
             return;
         }
 
-        values.Add(new MediaMetadataValue(MarkdownSchema.TextExcerpt, MediaMetadataType.Text, Text: excerpt));
-        values.Add(new MediaMetadataValue(MarkdownSchema.TextExcerptTruncated, MediaMetadataType.Boolean,
-            Boolean: truncated));
+        properties[MarkdownSchema.TextExcerpt] = excerpt;
+        properties[MarkdownSchema.TextExcerptTruncated] = truncated;
     }
 
-    private void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -219,14 +202,14 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
             value = value[..options.MaxMetadataValueCharacters];
         }
 
-        values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: value));
+        properties[key] = value;
     }
 
-    private static void AddTimestamp(List<MediaMetadataValue> values, string key, DateTimeOffset? timestamp)
+    private static void AddTimestamp(IDictionary<string, object> properties, string key, DateTimeOffset? timestamp)
     {
         if (timestamp is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: value));
+            properties[key] = value;
         }
     }
 

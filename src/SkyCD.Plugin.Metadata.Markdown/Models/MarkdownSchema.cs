@@ -48,27 +48,26 @@ public static class MarkdownSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container, MediaMetadataType.Text),
-        new MediaMetadataField(HasFrontMatter, MediaMetadataType.Boolean),
-        new MediaMetadataField(FrontMatterValid, MediaMetadataType.Boolean),
-        new MediaMetadataField(Title, MediaMetadataType.Text),
-        new MediaMetadataField(Subject, MediaMetadataType.Text),
-        new MediaMetadataField(Author, MediaMetadataType.Text),
-        new MediaMetadataField(Keywords, MediaMetadataType.Text),
-        new MediaMetadataField(Category, MediaMetadataType.Text),
-        new MediaMetadataField(Language, MediaMetadataType.Text),
-        new MediaMetadataField(PublishedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(FirstHeading, MediaMetadataType.Text),
-        new MediaMetadataField(HeadingCount, MediaMetadataType.Integer),
-        new MediaMetadataField(WordCount, MediaMetadataType.Integer),
-        new MediaMetadataField(CharacterCount, MediaMetadataType.Integer),
-        new MediaMetadataField(LinkCount, MediaMetadataType.Integer),
-        new MediaMetadataField(ImageCount, MediaMetadataType.Integer),
-        new MediaMetadataField(CodeBlockCount, MediaMetadataType.Integer),
-        new MediaMetadataField(TextExcerpt, MediaMetadataType.Text),
-        new MediaMetadataField(TextExcerptTruncated, MediaMetadataType.Boolean)
+        new MediaMetadataField(Container),
+        new MediaMetadataField(HasFrontMatter),
+        new MediaMetadataField(FrontMatterValid),
+        new MediaMetadataField(Title),
+        new MediaMetadataField(Subject),
+        new MediaMetadataField(Author),
+        new MediaMetadataField(Keywords),
+        new MediaMetadataField(Category),
+        new MediaMetadataField(Language),
+        new MediaMetadataField(PublishedAt),
+        new MediaMetadataField(FirstHeading),
+        new MediaMetadataField(HeadingCount),
+        new MediaMetadataField(WordCount),
+        new MediaMetadataField(CharacterCount),
+        new MediaMetadataField(LinkCount),
+        new MediaMetadataField(ImageCount),
+        new MediaMetadataField(CodeBlockCount),
+        new MediaMetadataField(TextExcerpt),
+        new MediaMetadataField(TextExcerptTruncated)
     ]);
 
-    /// <summary>Preview results carry the rendered page image rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }
