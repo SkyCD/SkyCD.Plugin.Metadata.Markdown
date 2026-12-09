@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,44 +23,57 @@ internal static class MarkdownSourceReader
     private const int ChunkBytes = 256 * 1024;
 
     public static async Task<string> ReadTextAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
         long maxSourceBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool allowEmpty = false)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var length = source.Length > 0 ? source.Length : item.Length;
-        if (length <= 0)
-        {
-            throw new MarkdownDecodeException("the source is empty");
-        }
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length :
+            properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : (long?)null;
+        var limit = Math.Min(maxSourceBytes, int.MaxValue);
+        if (length > limit)
+            throw new MarkdownSourceTooLargeException(length.Value, maxSourceBytes);
 
-        if (length > maxSourceBytes || length > int.MaxValue)
+        byte[] bytes;
+        if (length is >= 0)
         {
-            throw new MarkdownSourceTooLargeException(length, maxSourceBytes);
-        }
-
-        var buffer = new byte[length];
-        var offset = 0L;
-        while (offset < length)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var count = (int)Math.Min(ChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
+            bytes = new byte[length.Value];
+            try
             {
-                throw new MarkdownDecodeException($"the source returned {chunk.Length} of {count} requested bytes");
+                await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (EndOfStreamException exception)
+            {
+                throw new MarkdownDecodeException("the source ended before its reported length", exception);
+            }
+        }
+        else
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[(int)Math.Min(ChunkBytes, limit + 1)];
+            while (true)
+            {
+                var count = (int)Math.Min(chunk.Length, limit - buffer.Length + 1);
+                var read = await source.ReadAsync(chunk.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (read > limit - buffer.Length)
+                    throw new MarkdownSourceTooLargeException(buffer.Length + read, maxSourceBytes);
+
+                buffer.Write(chunk, 0, read);
             }
 
-            chunk.Span.CopyTo(buffer.AsSpan((int)offset, count));
-            offset += count;
+            bytes = buffer.ToArray();
         }
 
-        var text = Decode(buffer);
+        if (bytes.Length == 0 && !allowEmpty)
+            throw new MarkdownDecodeException("the source is empty");
+
+        var text = Decode(bytes);
         if (text.Contains('\0'))
         {
             throw new MarkdownDecodeException("the source contains binary data");

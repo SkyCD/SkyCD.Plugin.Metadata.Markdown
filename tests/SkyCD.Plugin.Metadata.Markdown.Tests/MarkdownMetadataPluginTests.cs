@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -59,8 +60,8 @@ public class MarkdownMetadataPluginTests
         var result = await ExtractAsync(MarkdownFixtures.Text("# Heading\n\nBody text"));
 
         Assert.False(Boolean(result, MarkdownSchema.HasFrontMatter));
-        Assert.DoesNotContain(result.Values, value => value.Key == MarkdownSchema.FrontMatterValid);
-        Assert.DoesNotContain(result.Values, value => value.Key == MarkdownSchema.Title);
+        Assert.DoesNotContain(MarkdownSchema.FrontMatterValid, result.Keys);
+        Assert.DoesNotContain(MarkdownSchema.Title, result.Keys);
         Assert.Equal("Heading", Text(result, MarkdownSchema.FirstHeading));
         Assert.Equal(1L, Integer(result, MarkdownSchema.HeadingCount));
         Assert.Equal(3L, Integer(result, MarkdownSchema.WordCount));
@@ -94,11 +95,7 @@ public class MarkdownMetadataPluginTests
     {
         var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxFrontMatterCharacters: 10));
 
-        var result = await plugin.ExtractAsync(
-            new MediaItem(".md", "text/markdown", 100),
-            new ByteArrayMediaSource(MarkdownFixtures.WithFrontMatter("title: A Long Title", "Body")),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherAsync(plugin, new ByteArrayMetadataStream(MarkdownFixtures.WithFrontMatter("title: A Long Title", "Body")), CancellationToken.None);
 
         Assert.True(Boolean(result, MarkdownSchema.HasFrontMatter));
         Assert.False(Boolean(result, MarkdownSchema.FrontMatterValid));
@@ -125,11 +122,7 @@ public class MarkdownMetadataPluginTests
     {
         var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxMetadataValueCharacters: 5));
 
-        var result = await plugin.ExtractAsync(
-            new MediaItem(".md", "text/markdown", 100),
-            new ByteArrayMediaSource(MarkdownFixtures.WithFrontMatter("title: LongerTitle", "Body")),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherAsync(plugin, new ByteArrayMetadataStream(MarkdownFixtures.WithFrontMatter("title: LongerTitle", "Body")), CancellationToken.None);
 
         Assert.Equal("Longe", Text(result, MarkdownSchema.Title));
     }
@@ -180,11 +173,7 @@ public class MarkdownMetadataPluginTests
         var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxTextExcerptCharacters: 10));
         var source = MarkdownFixtures.Text("The quick brown fox jumps over the lazy dog");
 
-        var result = await plugin.ExtractAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherAsync(plugin, new ByteArrayMetadataStream(source), CancellationToken.None);
 
         Assert.Equal("The quick ", Text(result, MarkdownSchema.TextExcerpt));
         Assert.True(Boolean(result, MarkdownSchema.TextExcerptTruncated));
@@ -199,8 +188,8 @@ public class MarkdownMetadataPluginTests
         Assert.Equal(0L, Integer(result, MarkdownSchema.WordCount));
         Assert.Equal(0L, Integer(result, MarkdownSchema.CharacterCount));
         Assert.Equal(0L, Integer(result, MarkdownSchema.HeadingCount));
-        Assert.DoesNotContain(result.Values, value => value.Key == MarkdownSchema.TextExcerpt);
-        Assert.DoesNotContain(result.Values, value => value.Key == MarkdownSchema.TextExcerptTruncated);
+        Assert.DoesNotContain(MarkdownSchema.TextExcerpt, result.Keys);
+        Assert.DoesNotContain(MarkdownSchema.TextExcerptTruncated, result.Keys);
     }
 
     [Fact]
@@ -233,11 +222,10 @@ public class MarkdownMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var source = MarkdownFixtures.Text("# Heading");
-        var mediaSource = new ByteArrayMediaSource(source);
+        var mediaSource = new ByteArrayMetadataStream(source);
         var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxSourceBytes: source.Length - 1));
 
-        await Assert.ThrowsAsync<MarkdownSourceTooLargeException>(() => plugin.ExtractAsync(
-            new MediaItem(".md", "text/markdown", source.Length), mediaSource, null, CancellationToken.None));
+        await Assert.ThrowsAsync<MarkdownSourceTooLargeException>(() => GatherAsync(plugin, mediaSource, CancellationToken.None));
 
         Assert.Equal(0, mediaSource.ChargedBytes);
     }
@@ -246,12 +234,11 @@ public class MarkdownMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var source = MarkdownFixtures.Text("# Heading");
-        var mediaSource = new ByteArrayMediaSource(source);
+        var mediaSource = new ByteArrayMetadataStream(source);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MarkdownMetadataPlugin().ExtractAsync(
-            new MediaItem(".md", "text/markdown", source.Length), mediaSource, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new MarkdownMetadataPlugin(), mediaSource, cancelled.Token));
 
         Assert.Equal(0, mediaSource.ChargedBytes);
     }
@@ -263,16 +250,8 @@ public class MarkdownMetadataPluginTests
         var result = await ExtractAsync(MarkdownFixtures.WithFrontMatter(
             "title: Title\nauthor: Author\ndate: 2020-01-02", "# Heading\n\nBody"));
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
     }
 
     [Fact]
@@ -290,32 +269,39 @@ public class MarkdownMetadataPluginTests
     public async Task ReadingChargesTheSourceExactlyOnce()
     {
         var source = MarkdownFixtures.Text("# Bounded");
-        var mediaSource = new ByteArrayMediaSource(source);
+        var mediaSource = new ByteArrayMetadataStream(source);
 
-        await new MarkdownMetadataPlugin().ExtractAsync(
-            new MediaItem(".md", "text/markdown", source.Length), mediaSource, null, CancellationToken.None);
+        await GatherAsync(new MarkdownMetadataPlugin(), mediaSource, CancellationToken.None);
 
         Assert.Equal(source.Length, mediaSource.ChargedBytes);
         Assert.True(mediaSource.ReadCount < 16,
             $"A {source.Length} byte document took {mediaSource.ReadCount} host reads.");
     }
 
-    private static Task<MediaExtractionResult> ExtractAsync(byte[] source) =>
-        new MarkdownMetadataPlugin().ExtractAsync(
-            new MediaItem(".md", "text/markdown", source.Length),
-            new ByteArrayMediaSource(source),
-            progress: null,
-            CancellationToken.None);
+    private static Task<Dictionary<string, object>> ExtractAsync(byte[] source) =>
+        GatherAsync(new MarkdownMetadataPlugin(), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-    private static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture.md", source))
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.md"), properties, input, token);
+            return properties;
+        }
+    }
 
-    private static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    private static string? Text(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as string;
 
-    private static bool? Boolean(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Boolean;
+    private static long? Integer(Dictionary<string, object> properties, string key) =>
+        properties.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    private static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    private static bool? Boolean(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as bool?;
+
+    private static DateTimeOffset? Timestamp(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as DateTimeOffset?;
 }
