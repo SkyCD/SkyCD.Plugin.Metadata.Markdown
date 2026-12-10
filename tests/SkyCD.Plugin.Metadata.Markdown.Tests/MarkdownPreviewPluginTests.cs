@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -23,8 +24,8 @@ public sealed class MarkdownPreviewPluginTests
         Assert.Equal(MarkdownSchema.Extensions, descriptor.Extensions);
         Assert.Equal(MarkdownSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.markdown.preview", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
         Assert.True(descriptor.Priority > 0);
@@ -200,7 +201,7 @@ public sealed class MarkdownPreviewPluginTests
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await MarkdownMetadataPluginTests.GatherAsync(plugin, source, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
     private sealed class StubRenderer(bool available, byte[]? image) : IMarkdownThumbnailRenderer
