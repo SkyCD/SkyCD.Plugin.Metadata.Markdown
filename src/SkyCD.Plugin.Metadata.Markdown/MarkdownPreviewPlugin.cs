@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Markdown;
 /// </summary>
 public sealed class MarkdownPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Markdown Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -58,8 +58,7 @@ public sealed class MarkdownPreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(MarkdownSchema.Extensions, MarkdownSchema.ContentTypes, MarkdownSchema.Preview,
-            Priority: PreviewPriority);
+        MarkdownSchema.Preview with { Extensions = MarkdownSchema.Extensions, ContentTypes = MarkdownSchema.ContentTypes, Priority = PreviewPriority };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

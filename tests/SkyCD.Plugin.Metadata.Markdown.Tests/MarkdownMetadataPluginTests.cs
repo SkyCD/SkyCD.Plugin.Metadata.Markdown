@@ -20,8 +20,8 @@ public class MarkdownMetadataPluginTests
 
         Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.Extensions);
         Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.ContentTypes);
-        Assert.Equal("skycd.markdown.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal("skycd.markdown.metadata", descriptor.SchemaId);
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]
