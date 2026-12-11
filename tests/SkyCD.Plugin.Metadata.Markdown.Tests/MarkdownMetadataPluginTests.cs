@@ -16,7 +16,7 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsMarkdown()
     {
-        var descriptor = new MarkdownMetadataPlugin();
+        var descriptor = new MarkdownMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.SupportedExtensions);
         Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.SupportedContentTypes);
@@ -92,7 +92,7 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public async Task OversizedFrontMatter_IsReportedInvalidWithoutPublishingFields()
     {
-        var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxFrontMatterCharacters: 10));
+        var plugin = new MarkdownMetadataPlugin(new RecordingTranslationRegistry(), new MarkdownPluginOptions(maxFrontMatterCharacters: 10));
 
         var result = await GatherAsync(plugin, new ByteArrayMetadataStream(MarkdownFixtures.WithFrontMatter("title: A Long Title", "Body")), CancellationToken.None);
 
@@ -119,7 +119,7 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public async Task MetadataValues_AreBounded()
     {
-        var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxMetadataValueCharacters: 5));
+        var plugin = new MarkdownMetadataPlugin(new RecordingTranslationRegistry(), new MarkdownPluginOptions(maxMetadataValueCharacters: 5));
 
         var result = await GatherAsync(plugin, new ByteArrayMetadataStream(MarkdownFixtures.WithFrontMatter("title: LongerTitle", "Body")), CancellationToken.None);
 
@@ -169,7 +169,7 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public async Task TextExcerpt_IsCutAtTheBoundAndTruncationIsReported()
     {
-        var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxTextExcerptCharacters: 10));
+        var plugin = new MarkdownMetadataPlugin(new RecordingTranslationRegistry(), new MarkdownPluginOptions(maxTextExcerptCharacters: 10));
         var source = MarkdownFixtures.Text("The quick brown fox jumps over the lazy dog");
 
         var result = await GatherAsync(plugin, new ByteArrayMetadataStream(source), CancellationToken.None);
@@ -222,7 +222,7 @@ public class MarkdownMetadataPluginTests
     {
         var source = MarkdownFixtures.Text("# Heading");
         var mediaSource = new ByteArrayMetadataStream(source);
-        var plugin = new MarkdownMetadataPlugin(new MarkdownPluginOptions(maxSourceBytes: source.Length - 1));
+        var plugin = new MarkdownMetadataPlugin(new RecordingTranslationRegistry(), new MarkdownPluginOptions(maxSourceBytes: source.Length - 1));
 
         await Assert.ThrowsAsync<MarkdownSourceTooLargeException>(() => GatherAsync(plugin, mediaSource, CancellationToken.None));
 
@@ -237,7 +237,7 @@ public class MarkdownMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new MarkdownMetadataPlugin(), mediaSource, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new MarkdownMetadataPlugin(new RecordingTranslationRegistry()), mediaSource, cancelled.Token));
 
         Assert.Equal(0, mediaSource.ChargedBytes);
     }
@@ -259,7 +259,7 @@ public class MarkdownMetadataPluginTests
         var source = MarkdownFixtures.Text("# Bounded");
         var mediaSource = new ByteArrayMetadataStream(source);
 
-        await GatherAsync(new MarkdownMetadataPlugin(), mediaSource, CancellationToken.None);
+        await GatherAsync(new MarkdownMetadataPlugin(new RecordingTranslationRegistry()), mediaSource, CancellationToken.None);
 
         Assert.Equal(source.Length, mediaSource.ChargedBytes);
         Assert.True(mediaSource.ReadCount < 16,
@@ -267,7 +267,7 @@ public class MarkdownMetadataPluginTests
     }
 
     private static Task<Dictionary<string, object>> ExtractAsync(byte[] source) =>
-        GatherAsync(new MarkdownMetadataPlugin(), new ByteArrayMetadataStream(source), CancellationToken.None);
+        GatherAsync(new MarkdownMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream(source), CancellationToken.None);
 
     internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
         ByteArrayMetadataStream source, CancellationToken token)
