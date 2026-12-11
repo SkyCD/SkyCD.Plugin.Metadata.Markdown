@@ -48,7 +48,7 @@ internal static class MarkdownSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new MarkdownDecodeException("the source ended before its reported length", exception);
+                throw new MarkdownTruncatedSourceException(exception);
             }
         }
         else
@@ -71,12 +71,12 @@ internal static class MarkdownSourceReader
         }
 
         if (bytes.Length == 0 && !allowEmpty)
-            throw new MarkdownDecodeException("the source is empty");
+            throw new MarkdownEmptySourceException();
 
         var text = Decode(bytes);
         if (text.Contains('\0'))
         {
-            throw new MarkdownDecodeException("the source contains binary data");
+            throw new MarkdownBinarySourceException();
         }
 
         return text;
@@ -103,7 +103,7 @@ internal static class MarkdownSourceReader
         }
         catch (DecoderFallbackException exception)
         {
-            throw new MarkdownDecodeException("the source is not valid UTF-8 text", exception);
+            throw new MarkdownInvalidUtf8Exception(exception);
         }
     }
 
@@ -111,7 +111,7 @@ internal static class MarkdownSourceReader
     {
         if ((data.Length - offset) % 2 != 0)
         {
-            throw new MarkdownDecodeException("the source has a truncated UTF-16 byte-order mark");
+            throw new MarkdownTruncatedUtf16BomException();
         }
 
         try
@@ -120,7 +120,7 @@ internal static class MarkdownSourceReader
         }
         catch (DecoderFallbackException exception)
         {
-            throw new MarkdownDecodeException("the source is not valid UTF-16 text", exception);
+            throw new MarkdownInvalidUtf16Exception(exception);
         }
     }
 }

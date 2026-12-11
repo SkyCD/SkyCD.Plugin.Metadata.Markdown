@@ -203,19 +203,19 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public async Task InvalidUtf8_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<MarkdownDecodeException>(() => ExtractAsync(MarkdownFixtures.InvalidUtf8()));
+        await Assert.ThrowsAsync<MarkdownInvalidUtf8Exception>(() => ExtractAsync(MarkdownFixtures.InvalidUtf8()));
     }
 
     [Fact]
     public async Task BinarySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<MarkdownDecodeException>(() => ExtractAsync(MarkdownFixtures.WithNullByte()));
+        await Assert.ThrowsAsync<MarkdownBinarySourceException>(() => ExtractAsync(MarkdownFixtures.WithNullByte()));
     }
 
     [Fact]
     public async Task EmptySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<MarkdownDecodeException>(() => ExtractAsync([]));
+        await Assert.ThrowsAsync<MarkdownEmptySourceException>(() => ExtractAsync([]));
     }
 
     [Fact]
