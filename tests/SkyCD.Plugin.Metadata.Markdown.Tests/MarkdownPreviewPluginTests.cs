@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,18 +17,15 @@ public sealed class MarkdownPreviewPluginTests
     private const string Document = "# Release Notes\n\nSome *emphasised* body text.\n\n## Section\n\n- first item\n- second item\n";
 
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAsMetadata_WithItsOwnPreviewSchema()
+    public void Descriptor_ClaimsTheSameSourcesAsMetadata()
     {
-        var descriptor = new MarkdownPreviewPlugin().Descriptor;
+        var descriptor = new MarkdownPreviewPlugin();
 
-        Assert.Equal(MarkdownSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.markdown.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(MarkdownSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.SupportedContentTypes);
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
-        Assert.True(descriptor.Priority > 0);
+        Assert.True(descriptor.GatheringPriority > 0);
     }
 
     [Fact]
@@ -39,10 +36,10 @@ public sealed class MarkdownPreviewPluginTests
 
         var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/png", artifact.ContentType);
+        var artifact = Assert.IsType<byte[]>(result);
 
-        var bytes = artifact.Data.ToArray();
+
+        var bytes = artifact;
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, bytes[..8]);
 
         using var bitmap = SKBitmap.Decode(bytes);
@@ -109,7 +106,7 @@ public sealed class MarkdownPreviewPluginTests
 
         var result = await GatherPreviewAsync(new MarkdownPreviewPlugin(options, renderer), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-        Assert.IsType<MediaPreviewArtifact>(result);
+        Assert.IsType<byte[]>(result);
         Assert.Equal(1, renderer.CallCount);
         Assert.Equal(256, renderer.MaxDimension);
 
@@ -197,11 +194,11 @@ public sealed class MarkdownPreviewPluginTests
             new MarkdownPreviewPlugin(MarkdownPluginOptions.Default, null!));
     }
 
-    private static async Task<MediaPreviewArtifact?> GatherPreviewAsync(MarkdownPreviewPlugin plugin,
+    private static async Task<byte[]?> GatherPreviewAsync(MarkdownPreviewPlugin plugin,
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await MarkdownMetadataPluginTests.GatherAsync(plugin, source, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     private sealed class StubRenderer(bool available, byte[]? image) : IMarkdownThumbnailRenderer

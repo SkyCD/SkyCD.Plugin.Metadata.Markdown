@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Markdown.Models;
 public static class MarkdownSchema
 {
     public const string MetadataSchemaId = "skycd.markdown.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.markdown.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string HasFrontMatter = "HasFrontMatter";
@@ -47,28 +45,4 @@ public static class MarkdownSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["text/markdown", "text/x-markdown"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(HasFrontMatter),
-        new MediaMetadataField(FrontMatterValid),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(PublishedAt),
-        new MediaMetadataField(FirstHeading),
-        new MediaMetadataField(HeadingCount),
-        new MediaMetadataField(WordCount),
-        new MediaMetadataField(CharacterCount),
-        new MediaMetadataField(LinkCount),
-        new MediaMetadataField(ImageCount),
-        new MediaMetadataField(CodeBlockCount),
-        new MediaMetadataField(TextExcerpt),
-        new MediaMetadataField(TextExcerptTruncated)
-    ]);
-
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

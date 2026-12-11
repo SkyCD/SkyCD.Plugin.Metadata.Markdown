@@ -14,14 +14,13 @@ namespace SkyCD.Plugin.Metadata.Markdown.Tests;
 public class MarkdownMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsMarkdownAndAVersionedSchema()
+    public void Descriptor_ClaimsMarkdown()
     {
-        var descriptor = new MarkdownMetadataPlugin().Descriptor;
+        var descriptor = new MarkdownMetadataPlugin();
 
-        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.Extensions);
-        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.ContentTypes);
-        Assert.Equal("skycd.markdown.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.SupportedExtensions);
+        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -241,17 +240,6 @@ public class MarkdownMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new MarkdownMetadataPlugin(), mediaSource, cancelled.Token));
 
         Assert.Equal(0, mediaSource.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = MarkdownSchema.Metadata;
-        var result = await ExtractAsync(MarkdownFixtures.WithFrontMatter(
-            "title: Title\nauthor: Author\ndate: 2020-01-02", "# Heading\n\nBody"));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
     }
 
     [Fact]
