@@ -1,0 +1,13 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        markdown:
+          exceptions:
+            markdown_binary_source_exception: "The source contains binary data instead of Markdown text."
+            markdown_empty_source_exception: "The Markdown source is empty."
+            markdown_invalid_utf16_exception: "The Markdown source does not contain valid UTF-16 text."
+            markdown_invalid_utf8_exception: "The Markdown source does not contain valid UTF-8 text."
+            markdown_source_too_large_exception: "The Markdown source exceeds the supported size limit."
+            markdown_truncated_source_exception: "The Markdown source ended before all expected data could be read."
+            markdown_truncated_utf16_bom_exception: "The UTF-16 byte-order mark in the Markdown source is incomplete."

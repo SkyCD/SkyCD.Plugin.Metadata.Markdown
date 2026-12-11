@@ -1,0 +1,13 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        markdown:
+          exceptions:
+            markdown_binary_source_exception: "Šaltinyje vietoj „Markdown“ teksto yra dvejetainių duomenų."
+            markdown_empty_source_exception: "„Markdown“ šaltinis tuščias."
+            markdown_invalid_utf16_exception: "„Markdown“ šaltinyje nėra tinkamo UTF-16 teksto."
+            markdown_invalid_utf8_exception: "„Markdown“ šaltinyje nėra tinkamo UTF-8 teksto."
+            markdown_source_too_large_exception: "„Markdown“ šaltinis viršija palaikomą dydžio ribą."
+            markdown_truncated_source_exception: "„Markdown“ šaltinis baigėsi anksčiau, nei perskaityti visi numatyti duomenys."
+            markdown_truncated_utf16_bom_exception: "„Markdown“ šaltinio UTF-16 baitų eilės tvarkos žymė nepilna."

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -41,14 +42,12 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
 
     private readonly MarkdownPluginOptions options;
 
-    public MarkdownMetadataPlugin()
-        : this(MarkdownPluginOptions.Default)
+    public MarkdownMetadataPlugin(ITranslationRegistry registry, MarkdownPluginOptions? options = null)
     {
-    }
-
-    public MarkdownMetadataPlugin(MarkdownPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? MarkdownPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(MarkdownMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Markdown.Translations."));
     }
 
     public IReadOnlyList<string> SupportedExtensions => MarkdownSchema.Extensions;
