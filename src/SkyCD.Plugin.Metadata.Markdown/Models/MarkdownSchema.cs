@@ -49,26 +49,26 @@ public static class MarkdownSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(HasFrontMatter),
-        new MediaMetadataField(FrontMatterValid),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(PublishedAt),
-        new MediaMetadataField(FirstHeading),
-        new MediaMetadataField(HeadingCount),
-        new MediaMetadataField(WordCount),
-        new MediaMetadataField(CharacterCount),
-        new MediaMetadataField(LinkCount),
-        new MediaMetadataField(ImageCount),
-        new MediaMetadataField(CodeBlockCount),
-        new MediaMetadataField(TextExcerpt),
-        new MediaMetadataField(TextExcerptTruncated)
+        Container,
+        HasFrontMatter,
+        FrontMatterValid,
+        Title,
+        Subject,
+        Author,
+        Keywords,
+        Category,
+        Language,
+        PublishedAt,
+        FirstHeading,
+        HeadingCount,
+        WordCount,
+        CharacterCount,
+        LinkCount,
+        ImageCount,
+        CodeBlockCount,
+        TextExcerpt,
+        TextExcerptTruncated
     ]);
 
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }

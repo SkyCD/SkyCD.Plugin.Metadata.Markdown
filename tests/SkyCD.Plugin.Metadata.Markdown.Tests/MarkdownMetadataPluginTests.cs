@@ -251,7 +251,7 @@ public class MarkdownMetadataPluginTests
             "title: Title\nauthor: Author\ndate: 2020-01-02", "# Heading\n\nBody"));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
+        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
     }
 
     [Fact]
