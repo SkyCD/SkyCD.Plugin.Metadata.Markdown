@@ -21,14 +21,14 @@ public sealed class MarkdownPreviewPluginTests
     {
         var descriptor = new MarkdownPreviewPlugin();
 
-        Assert.Equal(MarkdownSchema.Extensions, descriptor.FileExtensions);
-        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal(MarkdownSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.SupportedContentTypes);
         Assert.Equal("skycd.markdown.preview", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
-        Assert.True(descriptor.FilePriority > 0);
+        Assert.True(descriptor.GatheringPriority > 0);
     }
 
     [Fact]

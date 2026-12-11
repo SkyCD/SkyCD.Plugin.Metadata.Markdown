@@ -18,8 +18,8 @@ public class MarkdownMetadataPluginTests
     {
         var descriptor = new MarkdownMetadataPlugin();
 
-        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.FileExtensions);
-        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.FileContentTypes);
+        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.SupportedExtensions);
+        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.SupportedContentTypes);
         Assert.Equal("skycd.markdown.metadata", descriptor.OutputSchemaId);
         Assert.Equal(1, descriptor.OutputSchemaVersion);
     }

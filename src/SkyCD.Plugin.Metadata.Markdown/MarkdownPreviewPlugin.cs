@@ -59,10 +59,10 @@ public sealed class MarkdownPreviewPlugin : IMetadataGatherer
     public int OutputSchemaVersion => MarkdownSchema.PreviewSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => MarkdownSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => MarkdownSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => MarkdownSchema.ContentTypes;
-    public int FilePriority => PreviewPriority;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => MarkdownSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => MarkdownSchema.ContentTypes;
+    public int GatheringPriority => PreviewPriority;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
