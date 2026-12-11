@@ -17,15 +17,12 @@ public sealed class MarkdownPreviewPluginTests
     private const string Document = "# Release Notes\n\nSome *emphasised* body text.\n\n## Section\n\n- first item\n- second item\n";
 
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAsMetadata_WithItsOwnPreviewSchema()
+    public void Descriptor_ClaimsTheSameSourcesAsMetadata()
     {
         var descriptor = new MarkdownPreviewPlugin();
 
         Assert.Equal(MarkdownSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(MarkdownSchema.ContentTypes, descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.markdown.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
         Assert.True(descriptor.GatheringPriority > 0);

@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Markdown;
 /// </summary>
 public sealed class MarkdownPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => MarkdownSchema.PreviewSchemaId;
     public string DisplayName => "Markdown Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -55,10 +55,6 @@ public sealed class MarkdownPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public string OutputSchemaId => MarkdownSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => MarkdownSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => MarkdownSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => MarkdownSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => MarkdownSchema.ContentTypes;
     public int GatheringPriority => PreviewPriority;

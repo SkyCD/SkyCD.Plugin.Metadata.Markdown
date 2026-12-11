@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.Markdown.Models;
 public static class MarkdownSchema
 {
     public const string MetadataSchemaId = "skycd.markdown.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.markdown.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string HasFrontMatter = "HasFrontMatter";
@@ -47,27 +45,4 @@ public static class MarkdownSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["text/markdown", "text/x-markdown"];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        HasFrontMatter,
-        FrontMatterValid,
-        Title,
-        Subject,
-        Author,
-        Keywords,
-        Category,
-        Language,
-        PublishedAt,
-        FirstHeading,
-        HeadingCount,
-        WordCount,
-        CharacterCount,
-        LinkCount,
-        ImageCount,
-        CodeBlockCount,
-        TextExcerpt,
-        TextExcerptTruncated
-    ];
-
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }
