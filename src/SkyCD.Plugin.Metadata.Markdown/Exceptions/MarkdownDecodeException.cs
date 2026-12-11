@@ -5,21 +5,21 @@ namespace SkyCD.Plugin.Metadata.Markdown.Exceptions;
 /// <summary>
 /// Exception thrown when a source claims to be Markdown but cannot be decoded as text.
 /// </summary>
-public sealed class MarkdownDecodeException : Exception
+public abstract class MarkdownDecodeException : Exception
 {
     private const string PredefinedMessage = "The Markdown document could not be read.";
 
-    public MarkdownDecodeException()
+    protected MarkdownDecodeException()
         : base(PredefinedMessage)
     {
     }
 
-    public MarkdownDecodeException(string details)
+    protected MarkdownDecodeException(string details)
         : base($"{PredefinedMessage} Details: {details}")
     {
     }
 
-    public MarkdownDecodeException(string details, Exception innerException)
+    protected MarkdownDecodeException(string details, Exception innerException)
         : base($"{PredefinedMessage} Details: {details}", innerException)
     {
     }
