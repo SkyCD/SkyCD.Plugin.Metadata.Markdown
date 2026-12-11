@@ -19,16 +19,16 @@ public sealed class MarkdownPreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsTheSameSourcesAsMetadata_WithItsOwnPreviewSchema()
     {
-        var descriptor = new MarkdownPreviewPlugin().Descriptor;
+        var descriptor = new MarkdownPreviewPlugin();
 
-        Assert.Equal(MarkdownSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.markdown.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal(MarkdownSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal(MarkdownSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal("skycd.markdown.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
 
         // The priority is what makes this page the list thumbnail instead of the text plugin's.
-        Assert.True(descriptor.Priority > 0);
+        Assert.True(descriptor.FilePriority > 0);
     }
 
     [Fact]

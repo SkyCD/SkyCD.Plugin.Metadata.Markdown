@@ -16,12 +16,12 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsMarkdownAndAVersionedSchema()
     {
-        var descriptor = new MarkdownMetadataPlugin().Descriptor;
+        var descriptor = new MarkdownMetadataPlugin();
 
-        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.Extensions);
-        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.ContentTypes);
-        Assert.Equal("skycd.markdown.metadata", descriptor.SchemaId);
-        Assert.Equal(1, descriptor.SchemaVersion);
+        Assert.Equal([".md", ".markdown", ".mdown", ".mkd"], descriptor.FileExtensions);
+        Assert.Equal(["text/markdown", "text/x-markdown"], descriptor.FileContentTypes);
+        Assert.Equal("skycd.markdown.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
@@ -246,12 +246,11 @@ public class MarkdownMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = MarkdownSchema.Metadata;
         var result = await ExtractAsync(MarkdownFixtures.WithFrontMatter(
             "title: Title\nauthor: Author\ndate: 2020-01-02", "# Heading\n\nBody"));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, MarkdownSchema.MetadataPropertyKeys));
     }
 
     [Fact]

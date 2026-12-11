@@ -47,8 +47,7 @@ public static class MarkdownSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["text/markdown", "text/x-markdown"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Container,
         HasFrontMatter,
         FrontMatterValid,
@@ -68,7 +67,7 @@ public static class MarkdownSchema
         CodeBlockCount,
         TextExcerpt,
         TextExcerptTruncated
-    ]);
+    ];
 
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }
