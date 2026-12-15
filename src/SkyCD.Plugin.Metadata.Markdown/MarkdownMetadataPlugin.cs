@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -42,7 +43,7 @@ public sealed class MarkdownMetadataPlugin : IMetadataGatherer
 
     private readonly MarkdownPluginOptions options;
 
-    public MarkdownMetadataPlugin(ITranslationRegistry registry, MarkdownPluginOptions? options = null)
+    public MarkdownMetadataPlugin(ITranslationService registry, MarkdownPluginOptions? options = null)
     {
         this.options = options ?? MarkdownPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
