@@ -76,7 +76,3 @@ Open a catalog that contains Markdown files with **File → Open…** (Ctrl+O). 
   - `dotnet build src/SkyCD.Plugin.Metadata.Markdown/SkyCD.Plugin.Metadata.Markdown.csproj -c Release`
   - `dotnet test tests/SkyCD.Plugin.Metadata.Markdown.Tests/SkyCD.Plugin.Metadata.Markdown.Tests.csproj -c Release`
 - Tests build their Markdown sources in memory (`MarkdownFixtures`), including UTF-16 input, invalid byte sequences and oversized documents, so decode and bound behavior is covered without touching disk.
-
-## License
-
-[MIT](LICENSE).
