@@ -67,6 +67,12 @@ A preview renders the document's leading content as a PNG page image and publish
 
 Open a catalog that contains Markdown files with **File → Open…** (Ctrl+O). The collected properties appear on each entry in **Properties** (Alt+Enter), and the page thumbnail replaces the plain-text excerpt on the entry.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [Markdig](third-party-licenses/Markdig) (BSD-2-Clause)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Metadata.Markdown/issues).
