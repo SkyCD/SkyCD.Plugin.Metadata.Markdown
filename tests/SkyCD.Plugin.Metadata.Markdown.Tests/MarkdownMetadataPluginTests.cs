@@ -276,7 +276,7 @@ public class MarkdownMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture.md", source))
         {
             var properties = new Dictionary<string, object>();
-            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.md"), properties, input, token);
+            await gatherer.GatherAsync(input, properties, token);
             return properties;
         }
     }
