@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Markdig;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Markdown.Exceptions;
 using SkyCD.Plugin.Metadata.Markdown.Export;
 using SkyCD.Plugin.Metadata.Markdown.Models;
@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.Markdown;
 /// <summary>
 /// Renders the document's leading content as a page image and publishes it as <c>image/png</c>.
 /// </summary>
-public sealed class MarkdownPreviewPlugin : IMetadataGatherer
+public sealed class MarkdownPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => MarkdownSchema.PreviewSchemaId;
     public string DisplayName => "Markdown Preview";
