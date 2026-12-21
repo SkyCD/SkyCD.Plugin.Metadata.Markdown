@@ -1,4 +1,3 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -11,7 +10,7 @@ using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using MarkdigMarkdown = Markdig.Markdown;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Markdown.Models;
 using SkyCD.Plugin.Metadata.Markdown.Parsing;
 
@@ -27,7 +26,7 @@ namespace SkyCD.Plugin.Metadata.Markdown;
 /// distinguishable from "none". Markdown has no protection mechanism; an encrypted container that happens to
 /// end in <c>.md</c> is simply not valid text and is reported as a decode error.
 /// </remarks>
-public sealed class MarkdownMetadataPlugin : IMetadataGatherer
+public sealed class MarkdownMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => MarkdownSchema.MetadataSchemaId;
     public string DisplayName => "Markdown Metadata";

@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Metadata.Markdown.Export;
 using SkyCD.Plugin.Metadata.Markdown.Models;
 using Xunit;
